@@ -3,8 +3,8 @@ import asyncio
 import logging
 from pyrogram import Client, filters
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from pytgcalls import PyTgCalls, StreamType
-from pytgcalls.types.input_stream import AudioPiped
+from pytgcalls import PyTgCalls
+from pytgcalls.types import MediaStream
 from flask import Flask
 from threading import Thread
 
@@ -35,6 +35,7 @@ def keep_alive():
 bot = Client("bot_session", api_id=API_ID, api_hash=API_HASH, bot_token=BOT_TOKEN)
 assistant = Client("assistant_session", api_id=API_ID, api_hash=API_HASH, session_string=SESSION_STRING)
 
+# Initialize PyTgCalls with the assistant userbot
 calls = PyTgCalls(assistant)
 
 # Global state per chat
@@ -61,8 +62,10 @@ async def play_next(chat_id):
     file_path = playlist[idx]
 
     try:
-        stream = AudioPiped(file_path)
-        await calls.join_group_call(chat_id, stream, stream_type=StreamType().pulse_stream)
+        # New PyTgCalls 3.0.1 API for joining and playing a file
+        stream = MediaStream(file_path)
+        await calls.join_group_call(chat_id, stream)
+        
         await bot.send_message(chat_id, f"▶️ Now playing: `{os.path.basename(file_path)}` (Track {idx+1}/{len(playlist)})")
         current_index[chat_id] = (idx + 1) % len(playlist)
         is_playing[chat_id] = True
